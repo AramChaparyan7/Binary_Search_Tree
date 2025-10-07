@@ -8,6 +8,7 @@ private:
         Node* parent;
         Node* left;
         Node* right;
+        Node(int val) : val{val}, parent{nullptr}, left{nullptr}, right{nullptr} {}
     };
     Node* root;
 public:
@@ -29,11 +30,11 @@ public:
         }
         else if(p->val < val){
             new_node->parent = p;
-            p.left = new_node;
+            p->left = new_node;
         }
         else {
             new_node->parent = p;
-            p.right = new_node;      
+            p->right = new_node;      
         }
     }
 
@@ -47,7 +48,7 @@ public:
         else {
             u->parent->right = v;
         }
-        u->parent = v.parent;
+        u->parent = v->parent;
     } 
 
     void remove(int val) {
@@ -57,20 +58,23 @@ public:
         }
         if(!n->left) {
             transplant(n, n->right);
+            delete(n);
         }
         else if(!n->right) {
             transplant(n, n->left);
+            delete(n);
         }
         else {
             Node* s = successor(n);
             if(s->parent != n) {
-                transplant(s, s.right);
-                s.right = n->right;
-                s->right->parent = y;
+                transplant(s, s->right);
+                s->right = n->right;
+                s->right->parent = s;
             }
-            transplant(n, y);
-            s.left = n->left;
-            s->left->parent = y;
+            transplant(n, s);
+            s->left = n->left;
+            s->left->parent = s;
+            delete(n);
         }
     }
 
@@ -86,8 +90,17 @@ public:
         return n;
     }
 
+    int recursiveHight(Node* node) const{
+        if(node == nullptr) {
+            return 0;
+        }
+        int l = recursiveHight(node->left);
+        int r = recursiveHight(node->right);
+        return l > r ? 1 + l : 1 + r;
+    }
+
     int getHight() const{
-        
+        return recursiveHight(root);
     }
 
     int getMin() const{
@@ -95,15 +108,15 @@ public:
         while(n) {
             n = n->left;
         }
-        return n;
+        return n->val;
     }
 
     int getMax() const{
         Node* n = root;
         while(n) {
-            n = n->rigth;
+            n = n->right;
         }
-        return n;
+        return n->val;
     }
 
     Node* successor(Node* node) const{
@@ -138,3 +151,17 @@ public:
         return p;
     }
 };
+
+int main() {
+    BinarySearchTree<int> bst;
+    bst.insert(1);
+    bst.insert(2);
+    bst.insert(3);
+    std::cout << bst.getMax() << std::endl;
+    std::cout << bst.getHight() << std::endl;
+    std::cout << bst.getMin() << std::endl;
+    std::cout << bst.search(2)->val << std::endl;
+    bst.remove(3);
+    std::cout << bst.getMax() << std::endl;
+    return 0;
+}
