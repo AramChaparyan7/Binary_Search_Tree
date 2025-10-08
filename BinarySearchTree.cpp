@@ -109,7 +109,7 @@ public:
 
     T getMin() const{
         Node* n = root;
-        while(n->left) {
+        while(n && n->left) {
             n = n->left;
         }
         return n->val;
@@ -117,7 +117,7 @@ public:
 
     T getMax() const{
         Node* n = root;
-        while(n->right) {
+        while(n && n->right) {
             n = n->right;
         }
         return n->val;
@@ -127,12 +127,12 @@ public:
         Node* n = root;
         Node* suc = nullptr;
         while(n) {
-            if(node->val <= n->val) {
-                n = n->right;
-            }
-            else {
+            if(n->val > node->val) {
                 suc = n;
                 n = n->left;
+            }
+            else {
+                n = n->right;
             }
         }
         return suc;
@@ -142,12 +142,12 @@ public:
         Node* n = root;
         Node* pred = nullptr;
         while(n) {
-            if(node->val < n->val) {
-                pred = n;
-                n = n->right;
+            if(n->val >= node->val) {
+                n = n->left;
             }
             else {
-                n = n->left;
+                pred = n;
+                n = n->right;
             }
         }
         return pred;
