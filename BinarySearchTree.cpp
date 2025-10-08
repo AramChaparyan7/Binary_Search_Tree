@@ -4,94 +4,98 @@ template <typename T>
 class BinarySearchTree{
 private:
     struct Node {
-        int val;
-        Node* parent;
+        T val;
         Node* left;
         Node* right;
-        Node(int val) : val{val}, parent{nullptr}, left{nullptr}, right{nullptr} {}
+        Node(T val) : val{val}, left{nullptr}, right{nullptr} {}
     };
     Node* root;
+    size_t size_{0};
 public:
     BinarySearchTree() : root{nullptr} {}
-    void insert(int val) {
-        Node* n = root;
-        Node* p = nullptr;
-        while(n) {
-            p = n;
-            if(val < n->val) {
-                n = n->left;
-            }else{
-                n = n->right;
-            }
-        } 
-        Node* new_node = new Node(val);
-        if(p == nullptr) {
-            root = new_node;
-        }
-        else if(p->val < val){
-            new_node->parent = p;
-            p->left = new_node;
-        }
-        else {
-            new_node->parent = p;
-            p->right = new_node;      
-        }
-    }
 
-    void transplant(Node* u, Node* v) {
-        if(!u) {
-            root = v;
-        }
-        else if(u == u->parent->left) {
-            u->parent->left = v;
-        }
-        else {
-            u->parent->right = v;
-        }
-        u->parent = v->parent;
-    } 
-
-    void remove(int val) {
-        Node* n = search(val);
-        if(!n) {
+    void _print(Node* node) {
+        if(!node) {
             return;
         }
-        if(!n->left) {
-            transplant(n, n->right);
-            delete(n);
-        }
-        else if(!n->right) {
-            transplant(n, n->left);
-            delete(n);
-        }
-        else {
-            Node* s = successor(n);
-            if(s->parent != n) {
-                transplant(s, s->right);
-                s->right = n->right;
-                s->right->parent = s;
-            }
-            transplant(n, s);
-            s->left = n->left;
-            s->left->parent = s;
-            delete(n);
-        }
+        _print(node->left);
+        std::cout << node->val << " ";
+        _print(node->right);
     }
 
-    Node* search(int val) const{
+    void print() {
+        _print(root);
+        std::cout <<std::endl;
+    }
+
+    Node* _insert(Node* node, T val) {
+        if(!node) {
+            return new Node(val);
+        }
+        if(val < node->val) {
+            node->left = _insert(node->left, val);
+        }else{
+            node->right = _insert(node->right, val);
+        }
+        return node;
+    }
+
+    void insert(T val) {
+        root = _insert(root, val);
+        ++size_;
+    }
+
+    void remove(T val) {
+        root = _remove(root, val);
+        --size_;
+    }
+
+    Node* _remove(Node* node, T val) {
+        if(!node) { return nullptr; }
+        if(val < node->val) { 
+            node->left = _remove(node->left, val); 
+            return node;
+        }
+        if(val > node->val) { 
+            node->right = _remove(node->right, val); 
+            return node;
+        }
+        else {
+            if(!node->left) {
+                Node* ret = node->right;
+                delete(node);
+                return ret;
+            }
+            if(!node->right) {
+                Node* ret = node->left;
+                delete(node);
+                return ret;
+            }
+        }
+        Node* suc = successor(node);
+        std::swap(suc->val, node->val);
+        node->right = _remove(node->right, suc->val);
+        return node;
+    }
+
+    bool search(T val) const{
         Node* n = root;
-        while(n && n->val != val) {
-            if(n->val < val) {
+        while(n) {
+            if(n->val == val) {
+                return true;
+            }
+            else if(n->val < val) {
                 n = n->right;
-            }else {
+            }
+            else {
                 n = n->left;
             }
         }
-        return n;
+        return false;
     }
 
-    int recursiveHight(Node* node) const{
-        if(node == nullptr) {
+    size_t recursiveHight(Node* node) const{
+        if(!node) {
             return 0;
         }
         int l = recursiveHight(node->left);
@@ -99,56 +103,54 @@ public:
         return l > r ? 1 + l : 1 + r;
     }
 
-    int getHight() const{
+    size_t getHight() const{
         return recursiveHight(root);
     }
 
-    int getMin() const{
+    T getMin() const{
         Node* n = root;
-        while(n) {
+        while(n->left) {
             n = n->left;
         }
         return n->val;
     }
 
-    int getMax() const{
+    T getMax() const{
         Node* n = root;
-        while(n) {
+        while(n->right) {
             n = n->right;
         }
         return n->val;
     }
 
     Node* successor(Node* node) const{
-        if(node->right) {
-            Node* n = node;
-            while(n) {
+        Node* n = root;
+        Node* suc = nullptr;
+        while(n) {
+            if(node->val <= n->val) {
+                n = n->right;
+            }
+            else {
+                suc = n;
                 n = n->left;
             }
-            return n;
         }
-        Node* p = node->parent;
-        while(p && p->right == node) {
-            node = p;
-            p = p->parent;
-        }
-        return p;
+        return suc;
     }
 
     Node* predcessor(Node* node) const {
-        if(node->left) {
-            Node* n = node;
-            while(n) {
+        Node* n = root;
+        Node* pred = nullptr;
+        while(n) {
+            if(node->val < n->val) {
+                pred = n;
                 n = n->right;
             }
-            return n;
+            else {
+                n = n->left;
+            }
         }
-        Node* p = node->parent;
-        while(p && p->left == node) {
-            node = p;
-            p = p->parent;
-        }
-        return p;
+        return pred;
     }
 };
 
@@ -157,11 +159,15 @@ int main() {
     bst.insert(1);
     bst.insert(2);
     bst.insert(3);
+    bst.insert(0);
+    bst.print();
     std::cout << bst.getMax() << std::endl;
     std::cout << bst.getHight() << std::endl;
     std::cout << bst.getMin() << std::endl;
-    std::cout << bst.search(2)->val << std::endl;
-    bst.remove(3);
+    std::cout << bst.search(2) << std::endl;
+    bst.remove(2);
+    bst.print();
     std::cout << bst.getMax() << std::endl;
+    std::cout << bst.getMin() << std::endl;
     return 0;
 }
